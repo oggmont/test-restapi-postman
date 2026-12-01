@@ -1,6 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://runlist.test/schemas/song-detail.json",
-  "title": "GET /songs/{id}: the composition with its credits",
-  "$ref": "common.json#/$defs/song"
-}

@@ -1,0 +1,5112 @@
+{
+	"info": {
+		"_postman_id": "ceaac79c-77a1-5ce5-af78-c38a6ef69528",
+		"name": "Runlist API (dev)",
+		"description": "Every endpoint of the Runlist REST API (74), each with a happy-path check: status code, a JSON Schema declared in the request's own Tests, and a few key values.\n\n**Run it** with the Collection Runner (top to bottom: Auth first, Wrap up last), or headless with Newman (npm test). It signs up its own two users and deletes them at the end.\n\n**Send one request**: run Auth once first; requests save the IDs the next ones need in collection variables.\n\n**Admin** is opt-in: set run_admin=true and the admin credentials in the environment.\n\n**Dev only**: the collection's pre-request script refuses any base_url that isn't localhost.\n\nCollection-level scripts: the dev-only guard (pre-request) and the checks every response shares (tests). Each request checks its own status, schema and values.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{access_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"id": "f8371c2e-cd6b-5d73-acff-8776afdca869",
+				"type": "text/javascript",
+				"exec": [
+					"// Dev only: never send anything to a host other than the local dev stack (prod has real data).",
+					"const baseUrl = pm.variables.get('base_url') || '';",
+					"const host = (baseUrl.match(/^https?:\\/\\/(\\[[^\\]]+\\]|[^/:?#]+)/i) || [])[1] || '';",
+					"const devHosts = ['localhost', '127.0.0.1', '[::1]', 'host.docker.internal'];",
+					"if (!devHosts.includes(host.toLowerCase())) {",
+					"  console.error(`Refusing to run: base_url ${baseUrl} is not the local dev stack.`);",
+					"  pm.execution.setNextRequest(null); // stop the run",
+					"  pm.execution.skipRequest();",
+					"}"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"id": "8498b63c-a4a4-5207-ac6d-225829688886",
+				"type": "text/javascript",
+				"exec": [
+					"// Checks every response shares. Each request checks its own status code, schema and values.",
+					"pm.test('Response time is below 2 s', () => {",
+					"  pm.expect(pm.response.responseTime).to.be.below(2000);",
+					"});",
+					"",
+					"if (pm.response.code !== 204) {",
+					"  pm.test('Response is JSON', () => {",
+					"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+					"  });",
+					"  pm.test('No password in the response', () => {",
+					"    pm.expect(pm.response.text()).to.not.match(/\"password(_hash)?\"\\s*:/);",
+					"  });",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8081/api/v1",
+			"type": "string",
+			"description": "Overridden by the environment. Must be the local dev stack."
+		},
+		{
+			"key": "run",
+			"value": "",
+			"type": "string",
+			"description": "Set by Auth › Sign up: makes usernames unique."
+		},
+		{
+			"key": "username",
+			"value": "",
+			"type": "string",
+			"description": "Your test user (t{run}.me)."
+		},
+		{
+			"key": "friend_username",
+			"value": "",
+			"type": "string",
+			"description": "The second test user (t{run}.friend)."
+		},
+		{
+			"key": "password",
+			"value": "",
+			"type": "string",
+			"description": "Both users' password."
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Saved by Log in; the collection auth sends it."
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "friend_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string",
+			"description": "Saved by Admin › Log in as admin."
+		},
+		{
+			"key": "artist_slug",
+			"value": "the-beatles",
+			"type": "string",
+			"description": "Change it to explore another artist."
+		},
+		{
+			"key": "album_slug",
+			"value": "abbey-road",
+			"type": "string",
+			"description": "An album of {{artist_slug}}."
+		},
+		{
+			"key": "reference_name",
+			"value": "countries",
+			"type": "string",
+			"description": "countries, artist-types, album-types, artist-roles, credit-roles, playlist-visibilities, playlist-roles"
+		},
+		{
+			"key": "album_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "label_slug",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "track_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "track_id_2",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "track_id_3",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "song_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "person_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "genre_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "playlist_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "playlist_etag",
+			"value": "",
+			"type": "string",
+			"description": "The playlist version for If-Match; updated by every answer about the playlist."
+		},
+		{
+			"key": "share_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "copy_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "artist_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_album_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_song_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"id": "50bb2a7f-7712-5b3b-aa3e-2ed9df3559af",
+			"name": "Auth",
+			"description": "Sign up two users (you and a friend for the social endpoints), log in, refresh the session. Run this folder first: everything else uses the tokens it saves.",
+			"item": [
+				{
+					"id": "593a2bd7-9458-5aef-aabe-77e056d51801",
+					"name": "Sign up",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"id": "ed147145-3b14-54ae-af79-9323991e850e",
+								"type": "text/javascript",
+								"exec": [
+									"// A new run ID for unique usernames (t<6 hex>.me / .friend). make sweep removes leftovers with this pattern.",
+									"const run = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');",
+									"pm.collectionVariables.set('run', run);",
+									"pm.collectionVariables.set('username', `t${run}.me`);",
+									"pm.collectionVariables.set('friend_username', `t${run}.friend`);",
+									"pm.collectionVariables.set('password', `Pm-pass-${run}`);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"id": "72735611-41f6-548a-ac33-b77bdc3929cf",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'user_id',",
+									"    'username',",
+									"    'display_name',",
+									"    'country_code',",
+									"    'bio',",
+									"    'avatar_url',",
+									"    'is_verified',",
+									"    'follower_count',",
+									"    'following_count',",
+									"  ],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    bio: { type: ['string', 'null'] },",
+									"    avatar_url: { type: ['string', 'null'] },",
+									"    is_verified: { type: 'boolean' },",
+									"    follower_count: { type: 'integer' },",
+									"    following_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The profile is the new user, without the password', () => {",
+									"  const body = pm.response.json();",
+									"  pm.expect(body.username).to.eql(pm.collectionVariables.get('username'));",
+									"  pm.expect(body).to.not.have.property('password');",
+									"  pm.expect(pm.response.headers.get('Location')).to.include(`/users/${body.username}`);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users"
+							]
+						},
+						"description": "Creates your test user t{run}.me. The pre-request script picks a new run ID, so the collection runs again and again; **Wrap up** deletes the users.",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username}}\",\n  \"display_name\": \"Postman Tester\",\n  \"email\": \"{{username}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"country_code\": \"MX\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e1e0a31d-cead-54d1-afee-2067a23b371c",
+					"name": "Sign up a friend",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "57e646e8-e28d-516b-a3e5-8505cc39357e",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'user_id',",
+									"    'username',",
+									"    'display_name',",
+									"    'country_code',",
+									"    'bio',",
+									"    'avatar_url',",
+									"    'is_verified',",
+									"    'follower_count',",
+									"    'following_count',",
+									"  ],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    bio: { type: ['string', 'null'] },",
+									"    avatar_url: { type: ['string', 'null'] },",
+									"    is_verified: { type: 'boolean' },",
+									"    follower_count: { type: 'integer' },",
+									"    following_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users"
+							]
+						},
+						"description": "A second user: the collaborator, the user you follow, the target of the admin requests.",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{friend_username}}\",\n  \"display_name\": \"Postman Friend\",\n  \"email\": \"{{friend_username}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "ba69d553-7313-5d47-ad69-d7f043987fe6",
+					"name": "Log in",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "96166d24-391c-54eb-a711-ba7d3a59e26b",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['access_token', 'token_type', 'expires_in', 'refresh_token'],",
+									"  properties: {",
+									"    access_token: { type: 'string' },",
+									"    token_type: { const: 'Bearer' },",
+									"    expires_in: { type: 'integer' },",
+									"    refresh_token: { type: 'string' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"pm.test('The access token is a JWT valid for 15 minutes', () => {",
+									"  pm.expect(body.access_token.split('.')).to.have.lengthOf(3);",
+									"  pm.expect(body.expires_in).to.eql(900);",
+									"});",
+									"pm.collectionVariables.set('access_token', body.access_token);",
+									"pm.collectionVariables.set('refresh_token', body.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Saves {{access_token}} (used by every request through the collection auth) and {{refresh_token}}.",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e8e47a5b-16aa-552a-ac16-313f0e7e653d",
+					"name": "Log in as the friend",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "b7556b0c-bbbb-5838-aaf0-ec443fbe4796",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['access_token', 'token_type', 'expires_in', 'refresh_token'],",
+									"  properties: {",
+									"    access_token: { type: 'string' },",
+									"    token_type: { const: 'Bearer' },",
+									"    expires_in: { type: 'integer' },",
+									"    refresh_token: { type: 'string' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('friend_token', pm.response.json().access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{friend_username}}\",\n  \"password\": \"{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "2a61e286-c01f-51f1-ac61-74f8736a65f6",
+					"name": "Refresh the session",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "7fbe52ed-7f94-5ae5-a819-0f2f0e26b90a",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['access_token', 'token_type', 'expires_in', 'refresh_token'],",
+									"  properties: {",
+									"    access_token: { type: 'string' },",
+									"    token_type: { const: 'Bearer' },",
+									"    expires_in: { type: 'integer' },",
+									"    refresh_token: { type: 'string' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"const body = pm.response.json();",
+									"pm.test('The refresh token rotates', () => {",
+									"  pm.expect(body.refresh_token).to.not.eql(pm.collectionVariables.get('refresh_token'));",
+									"});",
+									"pm.collectionVariables.set('access_token', body.access_token);",
+									"pm.collectionVariables.set('refresh_token', body.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Exchanges the refresh token for a new pair (the old refresh token stops working).",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "0af8b82f-f559-53e2-a248-a441cd0acd94",
+			"name": "Reference",
+			"description": "Lists of allowed values (countries, artist types, roles…). Change {{reference_name}} to see another list.",
+			"item": [
+				{
+					"id": "46dff23a-67ba-523a-a58e-1fc87ff768ce",
+					"name": "Reference list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "b9d1fbd9-7263-5661-abb6-09d65d385b28",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'array',",
+									"  minItems: 1,",
+									"  items: {",
+									"    type: 'object',",
+									"    required: ['code', 'description'],",
+									"    properties: { code: { type: 'string' }, description: { type: 'string' } },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The list is cacheable', () => {",
+									"  pm.expect(pm.response.headers.get('Cache-Control')).to.match(/max-age=\\d+/);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/reference/{{reference_name}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"reference",
+								"{{reference_name}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "81245ff6-c1f3-51f3-ad0d-c7978a4f2803",
+			"name": "Catalog",
+			"description": "Artists, albums, tracks, songs, people, genres and labels. Public. Some requests save IDs for later ones ({{album_id}}, {{track_id}}, {{song_id}}, {{person_id}}, {{genre_id}}).",
+			"item": [
+				{
+					"id": "cdf835d9-aadf-54f9-aadc-ef06e499c841",
+					"name": "Artists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "358305b2-3567-548d-a155-5dddda71b28c",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['artist_id', 'name', 'slug', 'artist_type', 'country_code', 'follower_count'],",
+									"        properties: {",
+									"          artist_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          slug: { type: 'string' },",
+									"          artist_type: { type: ['string', 'null'] },",
+									"          country_code: { type: ['string', 'null'] },",
+									"          follower_count: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/artists?limit=20&offset=0",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"artists"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "offset",
+									"value": "0"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "d20fe8e0-7284-5a52-a98f-3a8a4bc128a4",
+					"name": "Artist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "7f5a3bb8-c8a8-5a3c-a0ca-e2af574e3f54",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['artist_id', 'name', 'slug', 'artist_type', 'country_code', 'follower_count'],",
+									"  properties: {",
+									"    artist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    slug: { type: 'string' },",
+									"    artist_type: { type: ['string', 'null'] },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    follower_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('It is the artist of the slug', () => {",
+									"  pm.expect(pm.response.json().slug).to.eql(pm.collectionVariables.get('artist_slug'));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/artists/{{artist_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"artists",
+								"{{artist_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "573ba94d-dbd7-5e7f-a278-4bd719a03236",
+					"name": "Discography",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "3dc5974e-bb51-5699-a47e-eccf9b486218",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['album_id', 'title', 'slug', 'release_date', 'album_type', 'genres', 'track_count'],",
+									"        properties: {",
+									"          album_id: { type: 'integer' },",
+									"          title: { type: 'string' },",
+									"          slug: { type: 'string' },",
+									"          release_date: { type: ['string', 'null'] },",
+									"          album_type: { type: ['string', 'null'] },",
+									"          genres: { type: 'array', items: { type: 'string' } },",
+									"          track_count: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/artists/{{artist_slug}}/albums?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"artists",
+								"{{artist_slug}}",
+								"albums"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e0b394df-6215-53e5-a976-c01b0fd255d6",
+					"name": "Members",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "f34bc1ee-4a22-597e-afc3-79ec55a3c79b",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['person_id', 'name', 'roles', 'joined_year', 'left_year'],",
+									"        properties: {",
+									"          person_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          roles: { type: 'array' },",
+									"          joined_year: { type: ['integer', 'null'] },",
+									"          left_year: { type: ['integer', 'null'] },",
+									"        },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"// Saves a member for \"Person\" and the admin credits request.",
+									"const member = pm.response.json().items.find((m) => m.name === 'George Harrison') || pm.response.json().items[0];",
+									"pm.collectionVariables.set('person_id', member.person_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/artists/{{artist_slug}}/members",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"artists",
+								"{{artist_slug}}",
+								"members"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e9257137-c858-5a1b-a438-29cc232a70e3",
+					"name": "Album by its URL",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "b1173960-b46d-511f-a007-50e6f8f5fc8f",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'album_id',",
+									"    'title',",
+									"    'slug',",
+									"    'release_date',",
+									"    'album_type',",
+									"    'label',",
+									"    'artists',",
+									"    'genres',",
+									"    'track_count',",
+									"  ],",
+									"  properties: {",
+									"    album_id: { type: 'integer' },",
+									"    title: { type: 'string' },",
+									"    slug: { type: 'string' },",
+									"    release_date: { type: ['string', 'null'] },",
+									"    album_type: { type: ['string', 'null'] },",
+									"    label: { type: ['object', 'null'] },",
+									"    artists: { type: 'array' },",
+									"    genres: { type: 'array' },",
+									"    track_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"const album = pm.response.json();",
+									"pm.collectionVariables.set('album_id', album.album_id);",
+									"pm.collectionVariables.set('label_slug', album.label.slug);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/artists/{{artist_slug}}/albums/{{album_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"artists",
+								"{{artist_slug}}",
+								"albums",
+								"{{album_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "bbfdd105-0941-5bc1-a872-2eb1480ee3df",
+					"name": "Album",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "f78caaa3-c627-57e7-aad3-8c8d1f924360",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['album_id', 'title', 'artists', 'genres', 'track_count'],",
+									"  properties: {",
+									"    album_id: { type: 'integer' },",
+									"    title: { type: 'string' },",
+									"    artists: { type: 'array' },",
+									"    genres: { type: 'array' },",
+									"    track_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/albums/{{album_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"albums",
+								"{{album_id}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7a327325-7e13-5fbb-ac21-0874a69028bb",
+					"name": "Album tracks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "d98e47b3-e78f-5764-a924-5b6af82320e1",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      minItems: 3,",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['track_id', 'name', 'duration', 'song_id'],",
+									"        properties: {",
+									"          track_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          duration: { type: 'string' },",
+									"          composer: { type: ['string', 'null'] },",
+									"          song_id: { type: ['integer', 'null'] },",
+									"        },",
+									"      },",
+									"    },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"// Three tracks for the playlist requests, and a song for \"Song\".",
+									"const tracks = pm.response.json().items;",
+									"pm.collectionVariables.set('track_id', tracks[0].track_id);",
+									"pm.collectionVariables.set('track_id_2', tracks[1].track_id);",
+									"pm.collectionVariables.set('track_id_3', tracks[2].track_id);",
+									"pm.collectionVariables.set('song_id', tracks.find((t) => t.song_id).song_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/albums/{{album_id}}/tracks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"albums",
+								"{{album_id}}",
+								"tracks"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "2ace4f1e-a59d-572b-ab95-7dd1aa11a445",
+					"name": "Search tracks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "6d74fcb5-b32e-5b68-a42b-48cddf053c67",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['query', 'items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['track_id', 'name', 'duration_ms', 'duration', 'artists', 'album'],",
+									"        properties: {",
+									"          track_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          duration_ms: { type: 'integer' },",
+									"          duration: { type: 'string', pattern: '^(\\\\d+:)?\\\\d{1,2}:\\\\d{2}$' },",
+									"          artists: { type: 'array', items: { type: 'string' } },",
+									"          album: {",
+									"            type: 'object',",
+									"            required: ['album_id', 'title'],",
+									"            properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tracks?q=together&limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tracks"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "together"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "cf0c66ed-f079-5f61-a5c9-4a7e3998afbb",
+					"name": "Random tracks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a2a92096-11aa-5b53-ac0b-8b53d0f27faa",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      maxItems: 10,",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['track_id', 'name', 'duration_ms', 'duration', 'artists', 'album'],",
+									"        properties: {",
+									"          track_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          duration_ms: { type: 'integer' },",
+									"          duration: { type: 'string', pattern: '^(\\\\d+:)?\\\\d{1,2}:\\\\d{2}$' },",
+									"          artists: { type: 'array', items: { type: 'string' } },",
+									"          album: {",
+									"            type: 'object',",
+									"            required: ['album_id', 'title'],",
+									"            properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tracks/random?limit=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tracks",
+								"random"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7ac66cc2-0c87-5d41-afe5-99664fd4caef",
+					"name": "Track",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "629e3db3-9f23-5837-a8ac-bd2141974148",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'track_id',",
+									"    'name',",
+									"    'duration_ms',",
+									"    'duration',",
+									"    'composer',",
+									"    'song',",
+									"    'album',",
+									"    'artist',",
+									"    'artists',",
+									"  ],",
+									"  properties: {",
+									"    track_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    duration_ms: { type: 'integer' },",
+									"    duration: { type: 'string' },",
+									"    composer: { type: ['string', 'null'] },",
+									"    song: { type: ['object', 'null'] },",
+									"    album: { type: 'object' },",
+									"    artist: { type: ['object', 'null'] },",
+									"    artists: { type: 'array' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/tracks/{{track_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"tracks",
+								"{{track_id}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "b395c35d-6664-52d2-a5ce-f7e62adba2cd",
+					"name": "Song",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a0965280-3b9f-5f80-a2c1-211cc9ae1d6b",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['song_id', 'title', 'credits'],",
+									"  properties: {",
+									"    song_id: { type: 'integer' },",
+									"    title: { type: 'string' },",
+									"    credits: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['person_id', 'name', 'role'],",
+									"        properties: { person_id: { type: 'integer' }, name: { type: 'string' }, role: { type: 'string' } },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/songs/{{song_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"songs",
+								"{{song_id}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "0fae369a-7469-5362-a5a7-119c29eaa721",
+					"name": "Song recordings",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "75ed0faf-bd9a-52d5-a76e-d56a24182e6e",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['song', 'items'],",
+									"  properties: {",
+									"    song: {",
+									"      type: 'object',",
+									"      required: ['song_id', 'title'],",
+									"      properties: { song_id: { type: 'integer' }, title: { type: 'string' } },",
+									"    },",
+									"    items: { type: 'array', minItems: 1 },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/songs/{{song_id}}/recordings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"songs",
+								"{{song_id}}",
+								"recordings"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "ab884974-5b89-5d2e-a49b-17147ab83e90",
+					"name": "Person",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a5c65340-eb98-5f38-ae43-7647c111d453",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['person_id', 'name', 'bands', 'credits'],",
+									"  properties: {",
+									"    person_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    bands: { type: 'array' },",
+									"    credits: { type: 'array' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/people/{{person_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"people",
+								"{{person_id}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "d0a60146-8a54-5cef-a446-b1faf36d4337",
+					"name": "Genres",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "ef4e3fd7-90f4-5358-a507-0e7150845e3f",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'array',",
+									"  minItems: 1,",
+									"  items: {",
+									"    type: 'object',",
+									"    required: ['genre_id', 'name', 'children'],",
+									"    properties: { genre_id: { type: 'integer' }, name: { type: 'string' }, children: { type: 'array' } },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"// Saves Rock (or the first root genre) for \"Genre albums\" and the admin album requests.",
+									"const roots = pm.response.json();",
+									"const rock = roots.find((g) => g.name === 'Rock') || roots[0];",
+									"pm.collectionVariables.set('genre_id', rock.genre_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/genres",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"genres"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "b2cea3f9-34ce-5ba6-af35-8f70c2bef178",
+					"name": "Genre albums",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "ca752b54-0586-5286-a4c7-711bda334a54",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['album_id', 'title', 'slug', 'release_date', 'album_type', 'genres', 'track_count'],",
+									"        properties: {",
+									"          album_id: { type: 'integer' },",
+									"          title: { type: 'string' },",
+									"          slug: { type: 'string' },",
+									"          release_date: { type: ['string', 'null'] },",
+									"          album_type: { type: ['string', 'null'] },",
+									"          genres: { type: 'array', items: { type: 'string' } },",
+									"          track_count: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/genres/{{genre_id}}/albums?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"genres",
+								"{{genre_id}}",
+								"albums"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "b4402806-c06a-5a90-a7ea-4fba9c1a71d2",
+					"name": "Label",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "88ecd24e-3533-5970-a2fa-ea5f8b2bd587",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['label_id', 'name', 'slug', 'albums'],",
+									"  properties: {",
+									"    label_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    slug: { type: 'string' },",
+									"    albums: { type: 'object' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/labels/{{label_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"labels",
+								"{{label_slug}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "3b02e516-5363-5d4e-ae3d-e9df502a42de",
+			"name": "Search",
+			"description": "One search across artists, albums, songs, tracks and public playlists.",
+			"item": [
+				{
+					"id": "73624f53-6c7a-5988-abab-d90d2e7587c8",
+					"name": "Search",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "7e2eb66b-5be5-50dc-a2c4-ad36402f63cc",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['query', 'items'],",
+									"  properties: {",
+									"    query: { type: 'string' },",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['kind', 'id', 'name', 'score'],",
+									"        properties: {",
+									"          kind: { enum: ['artist', 'album', 'song', 'track', 'playlist'] },",
+									"          id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          score: { type: 'number' },",
+									"        },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/search?q=beatles&limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"search"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "beatles"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "51244a6d-1428-5db1-a2ed-d1410aff9d9b",
+			"name": "Account",
+			"description": "Your own profile and lists (as {{username}}).",
+			"item": [
+				{
+					"id": "8ad5b30a-7758-5cbf-ad69-f5efc5330f96",
+					"name": "My profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "383a2949-7878-5877-aa9a-a3a62c9a4365",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'user_id',",
+									"    'username',",
+									"    'display_name',",
+									"    'country_code',",
+									"    'bio',",
+									"    'avatar_url',",
+									"    'is_verified',",
+									"    'follower_count',",
+									"    'following_count',",
+									"    'email',",
+									"    'role',",
+									"    'owned_playlist_count',",
+									"    'favorite_count',",
+									"  ],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    bio: { type: ['string', 'null'] },",
+									"    avatar_url: { type: ['string', 'null'] },",
+									"    is_verified: { type: 'boolean' },",
+									"    follower_count: { type: 'integer' },",
+									"    following_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('It is my profile, with my email', () => {",
+									"  const me = pm.response.json();",
+									"  pm.expect(me.username).to.eql(pm.collectionVariables.get('username'));",
+									"  pm.expect(me.email).to.eql(`${me.username}@example.com`);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e37d4981-b645-5917-a08c-45fa9ad67fbb",
+					"name": "Edit my profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "700b80dd-328f-5043-aed9-1cd122397b03",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'user_id',",
+									"    'username',",
+									"    'display_name',",
+									"    'country_code',",
+									"    'bio',",
+									"    'avatar_url',",
+									"    'is_verified',",
+									"    'follower_count',",
+									"    'following_count',",
+									"  ],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    bio: { type: ['string', 'null'] },",
+									"    avatar_url: { type: ['string', 'null'] },",
+									"    is_verified: { type: 'boolean' },",
+									"    follower_count: { type: 'integer' },",
+									"    following_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The changes are saved', () => {",
+									"  pm.expect(pm.response.json().bio).to.eql('Road trips and boleros.');",
+									"  pm.expect(pm.response.json().country_code).to.eql('MX');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"bio\": \"Road trips and boleros.\",\n  \"country_code\": \"mx\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "db48d2bc-a95e-5905-a1d9-0ccc64a4e3dd",
+					"name": "My playlists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "faec3b16-e878-5f71-aea0-5242b0d073fa",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: [",
+									"          'playlist_id',",
+									"          'name',",
+									"          'visibility',",
+									"          'owner',",
+									"          'track_count',",
+									"          'follower_count',",
+									"          'version',",
+									"        ],",
+									"        properties: {",
+									"          playlist_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          description: { type: ['string', 'null'] },",
+									"          visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"          share_token: { type: 'string' },",
+									"          owner: {",
+									"            type: 'object',",
+									"            required: ['username', 'display_name'],",
+									"            properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"          },",
+									"          track_count: { type: 'integer' },",
+									"          follower_count: { type: 'integer' },",
+									"          version: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/playlists?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"playlists"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "4cc3cf6f-03e4-5d1b-a22a-6b856a7d5159",
+					"name": "My feed",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "cfe75475-0b55-562f-a83d-aed4bac2aa47",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: { type: 'array', items: { type: 'object' } },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/feed?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"feed"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "3d50f3cf-0e36-589c-a29a-df982c842156",
+			"name": "Users",
+			"description": "Public profiles and social lists, of any user.",
+			"item": [
+				{
+					"id": "0bd1dba2-11f2-532f-a924-e22944e68391",
+					"name": "User profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "83f3d212-be94-5f45-a3d5-ad63e2de4014",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: [",
+									"    'user_id',",
+									"    'username',",
+									"    'display_name',",
+									"    'country_code',",
+									"    'bio',",
+									"    'avatar_url',",
+									"    'is_verified',",
+									"    'follower_count',",
+									"    'following_count',",
+									"  ],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    bio: { type: ['string', 'null'] },",
+									"    avatar_url: { type: ['string', 'null'] },",
+									"    is_verified: { type: 'boolean' },",
+									"    follower_count: { type: 'integer' },",
+									"    following_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{friend_username}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{friend_username}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "91e1403b-3161-504d-af60-5ac63d1991df",
+					"name": "User's public playlists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "95e517ba-bdaf-505d-aed8-237d59cb4813",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: [",
+									"          'playlist_id',",
+									"          'name',",
+									"          'visibility',",
+									"          'owner',",
+									"          'track_count',",
+									"          'follower_count',",
+									"          'version',",
+									"        ],",
+									"        properties: {",
+									"          playlist_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          description: { type: ['string', 'null'] },",
+									"          visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"          share_token: { type: 'string' },",
+									"          owner: {",
+									"            type: 'object',",
+									"            required: ['username', 'display_name'],",
+									"            properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"          },",
+									"          track_count: { type: 'integer' },",
+									"          follower_count: { type: 'integer' },",
+									"          version: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{username}}/playlists?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{username}}",
+								"playlists"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "1fdca432-2002-5f71-a401-ebc9406effb9",
+					"name": "User's favorites",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "5ec899f2-8359-5148-a62a-4e42dd110bcd",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = { type: 'object', required: ['items'], properties: { items: { type: 'array', maxItems: 5 } } };",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{username}}/favorites",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{username}}",
+								"favorites"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "4e6b890d-a2b2-5760-aa59-14f3755dd6bd",
+					"name": "User's followers",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a43d3874-7cc1-547e-a8d7-a4ddfca08edf",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['user_id', 'username', 'display_name'],",
+									"        properties: {",
+									"          user_id: { type: 'integer' },",
+									"          username: { type: 'string' },",
+									"          display_name: { type: 'string' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{username}}/followers?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{username}}",
+								"followers"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "c579e93f-7ff7-5701-a581-88dd9501bec3",
+					"name": "Whom a user follows",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "9e2c5e57-af29-5678-a8a1-888de373856c",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['user_id', 'username', 'display_name'],",
+									"        properties: {",
+									"          user_id: { type: 'integer' },",
+									"          username: { type: 'string' },",
+									"          display_name: { type: 'string' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{username}}/following?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{username}}",
+								"following"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "30b86f7c-fbd1-5b0d-aa3c-856a848079e1",
+			"name": "Playlists",
+			"description": "Create, read, edit, copy and delete playlists. Writes send If-Match: {{playlist_etag}}, which every answer about your playlist updates.",
+			"item": [
+				{
+					"id": "5d479910-5e2c-57a7-aaa3-25ef386b4330",
+					"name": "Create a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "da2d2480-57c0-5146-a386-1514166ffdc7",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    description: { type: ['string', 'null'] },",
+									"    visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"    share_token: { type: 'string' },",
+									"    owner: {",
+									"      type: 'object',",
+									"      required: ['username', 'display_name'],",
+									"      properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"    },",
+									"    track_count: { type: 'integer' },",
+									"    follower_count: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"const playlist = pm.response.json();",
+									"pm.test('A new playlist is private, with its tracks', () => {",
+									"  pm.expect(playlist.visibility).to.eql('private');",
+									"  pm.expect(playlist.track_count).to.eql(2);",
+									"  pm.expect(pm.response.headers.get('ETag')).to.match(/^\"\\d+\"$/);",
+									"});",
+									"pm.collectionVariables.set('playlist_id', playlist.playlist_id);",
+									"pm.collectionVariables.set('share_token', playlist.share_token);",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman {{run}}\",\n  \"description\": \"Made by the Postman collection.\",\n  \"track_ids\": [\n    {{track_id}},\n    {{track_id_2}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "d622836d-59fb-55dc-ad84-03892739833b",
+					"name": "Playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "963eea44-5f30-5948-a1b7-5db4e9658d80",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    description: { type: ['string', 'null'] },",
+									"    visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"    share_token: { type: 'string' },",
+									"    owner: {",
+									"      type: 'object',",
+									"      required: ['username', 'display_name'],",
+									"      properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"    },",
+									"    track_count: { type: 'integer' },",
+									"    follower_count: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The owner sees the share token and may edit', () => {",
+									"  pm.expect(pm.response.json().share_token).to.be.a('string');",
+									"  pm.expect(pm.response.json().my_access.can_edit).to.be.true;",
+									"});",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "ba237ac1-5d7b-5106-a951-47c9b6fa749c",
+					"name": "Edit a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "9c7f820e-36fa-53f2-a56e-c22a21847b27",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    description: { type: ['string', 'null'] },",
+									"    visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"    share_token: { type: 'string' },",
+									"    owner: {",
+									"      type: 'object',",
+									"      required: ['username', 'display_name'],",
+									"      properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"    },",
+									"    track_count: { type: 'integer' },",
+									"    follower_count: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The new name is saved', () => {",
+									"  pm.expect(pm.response.json().name).to.eql(`Road Trip ${pm.collectionVariables.get('run')}`);",
+									"});",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "If-Match",
+								"value": "{{playlist_etag}}",
+								"description": "The playlist version (opaque): send back the last ETag."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Road Trip {{run}}\",\n  \"description\": \"Add yours!\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "f6040827-5e04-513b-aa9c-833fc6760f45",
+					"name": "Random public playlists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "96fb3c0c-c263-5b5f-a20e-934c79354d48",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      maxItems: 12,",
+									"      items: {",
+									"        type: 'object',",
+									"        required: [",
+									"          'playlist_id',",
+									"          'name',",
+									"          'visibility',",
+									"          'owner',",
+									"          'track_count',",
+									"          'follower_count',",
+									"          'version',",
+									"        ],",
+									"        properties: {",
+									"          playlist_id: { type: 'integer' },",
+									"          name: { type: 'string' },",
+									"          description: { type: ['string', 'null'] },",
+									"          visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"          share_token: { type: 'string' },",
+									"          owner: {",
+									"            type: 'object',",
+									"            required: ['username', 'display_name'],",
+									"            properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"          },",
+									"          track_count: { type: 'integer' },",
+									"          follower_count: { type: 'integer' },",
+									"          version: { type: 'integer' },",
+									"        },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/random?limit=12",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"random"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "12"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "1839591c-c212-52ed-a21a-1a55b3e93a64",
+					"name": "Copy a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c9b3eee1-60d0-5905-a478-f84ee3a43681",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    description: { type: ['string', 'null'] },",
+									"    visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"    share_token: { type: 'string' },",
+									"    owner: {",
+									"      type: 'object',",
+									"      required: ['username', 'display_name'],",
+									"      properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"    },",
+									"    track_count: { type: 'integer' },",
+									"    follower_count: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('copy_id', pm.response.json().playlist_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/copy",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"copy"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Copy {{run}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "daecdaf0-be7a-5960-a7d9-553b94f11c43",
+					"name": "Delete a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "fc1dc4ce-af59-50e7-a56f-5bd53ee6dcc7",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{copy_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{copy_id}}"
+							]
+						},
+						"description": "Deletes the copy (your playlist goes with your account in Wrap up)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "090bad78-f4f9-5cba-abe2-30b98c8f5ced",
+			"name": "Playlist tracks",
+			"description": "The entries of your playlist. Every write needs If-Match and answers a new ETag.",
+			"item": [
+				{
+					"id": "fcbac626-b255-5539-acb4-2c93ca1ec819",
+					"name": "Add tracks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "5aafbad1-a540-5885-a0e1-5cb93203813d",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'added', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"    added: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['position', 'track_id'],",
+									"        properties: { position: { type: 'integer' }, track_id: { type: 'integer' } },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The track is appended at position 3', () => {",
+									"  pm.expect(pm.response.json().added[0].position).to.eql(3);",
+									"});",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "If-Match",
+								"value": "{{playlist_etag}}",
+								"description": "The playlist version (opaque): send back the last ETag."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/tracks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"tracks"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"track_ids\": [\n    {{track_id_3}}\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "0f778255-60fa-5a3d-a24c-988e4019e847",
+					"name": "Playlist entries",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "da9a3c10-23ee-5917-ae7a-498e3bb5a1e2",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'version', 'items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['position', 'added_at', 'track'],",
+									"        properties: {",
+									"          position: { type: 'integer' },",
+									"          added_at: { type: 'string' },",
+									"          track: {",
+									"            type: 'object',",
+									"            required: ['track_id', 'name', 'duration_ms', 'duration', 'artists', 'album'],",
+									"            properties: {",
+									"              track_id: { type: 'integer' },",
+									"              name: { type: 'string' },",
+									"              duration_ms: { type: 'integer' },",
+									"              duration: { type: 'string', pattern: '^(\\\\d+:)?\\\\d{1,2}:\\\\d{2}$' },",
+									"              artists: { type: 'array', items: { type: 'string' } },",
+									"              album: {",
+									"                type: 'object',",
+									"                required: ['album_id', 'title'],",
+									"                properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"              },",
+									"            },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('Positions are 1..n', () => {",
+									"  const positions = pm.response.json().items.map((e) => e.position);",
+									"  pm.expect(positions).to.eql(positions.map((p, i) => i + 1));",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/tracks?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"tracks"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "fd4cbcda-274d-5339-a9e0-fdb0ec42c53f",
+					"name": "Move an entry",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "09bbdc60-e7e2-5611-a421-ff4e937a121e",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = { type: 'object', required: ['version'], properties: { version: { type: 'integer' } } };",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "If-Match",
+								"value": "{{playlist_etag}}",
+								"description": "The playlist version (opaque): send back the last ETag."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/tracks/move",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"tracks",
+								"move"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"from\": 1,\n  \"to\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7fa5a46d-7b04-5f43-ac78-45dc50648ed3",
+					"name": "Remove an entry",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "98c9e5d7-925f-5871-a3a5-e278e7e41917",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['removed', 'version'],",
+									"  properties: {",
+									"    removed: {",
+									"      type: 'object',",
+									"      required: ['position', 'track_id'],",
+									"      properties: { position: { type: 'integer' }, track_id: { type: 'integer' } },",
+									"    },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "If-Match",
+								"value": "{{playlist_etag}}",
+								"description": "The playlist version (opaque): send back the last ETag."
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/tracks/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"tracks",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7a46eab6-0921-54de-afbf-b5fd5ef604a7",
+					"name": "Remove a track everywhere",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c994b45d-217a-58bc-ad85-9e76ecae1791",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['removed', 'version'],",
+									"  properties: { removed: { type: 'integer' }, version: { type: 'integer' } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "If-Match",
+								"value": "{{playlist_etag}}",
+								"description": "The playlist version (opaque): send back the last ETag."
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/tracks?track_id={{track_id_3}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"tracks"
+							],
+							"query": [
+								{
+									"key": "track_id",
+									"value": "{{track_id_3}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "6a24159b-bbaa-5fee-a50d-37f5ac496414",
+			"name": "Collaborators",
+			"description": "Share your playlist with the friend.",
+			"item": [
+				{
+					"id": "3c52daf5-e85a-5016-a94e-544872d7d631",
+					"name": "Add a collaborator",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "45f7444b-72d8-5f7c-a17b-ad87327dcc28",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['username', 'display_name', 'role', 'added_at'],",
+									"  properties: {",
+									"    username: { type: 'string' },",
+									"    display_name: { type: 'string' },",
+									"    role: { enum: ['editor', 'viewer'] },",
+									"    added_at: { type: 'string' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/collaborators/{{friend_username}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"collaborators",
+								"{{friend_username}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"role\": \"viewer\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "3e42a185-6de4-5012-a817-e921b9f52c95",
+					"name": "Collaborators",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "f276eb91-a393-5def-a842-51a5496d3c00",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = { type: 'object', required: ['items'], properties: { items: { type: 'array', minItems: 1 } } };",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The friend is a viewer', () => {",
+									"  const friend = pm.response.json().items.find((c) => c.username === pm.collectionVariables.get('friend_username'));",
+									"  pm.expect(friend.role).to.eql('viewer');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/collaborators",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"collaborators"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "f3c94e4d-a203-5748-a821-776bade1b4cb",
+					"name": "Remove a collaborator",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "5e51969a-fa7c-500a-a8b0-415cc8c83637",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/collaborators/{{friend_username}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"collaborators",
+								"{{friend_username}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "76f829ec-e0af-5568-a210-a4774e032ae9",
+			"name": "Favorites & sharing",
+			"description": "A favorite makes your playlist public, and a public playlist can be opened by its share link. The last request makes it private again.",
+			"item": [
+				{
+					"id": "e6d97113-13de-559d-a5cc-e480935c4d95",
+					"name": "Favorite a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c2370cd7-9a3f-5c7e-a6f5-1e09f90408ea",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'is_favorite', 'visibility', 'follower_count', 'my_favorite_count'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    is_favorite: { type: 'boolean' },",
+									"    visibility: { type: 'string' },",
+									"    follower_count: { type: 'integer' },",
+									"    my_favorite_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('A favorite is public', () => {",
+									"  pm.expect(pm.response.json().is_favorite).to.be.true;",
+									"  pm.expect(pm.response.json().visibility).to.eql('public');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/playlists/{{playlist_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"playlists",
+								"{{playlist_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "e828366f-da6b-5337-a9d1-6b1396978eed",
+					"name": "My favorites",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "67ffb37a-f56a-5100-a035-8b80cb967413",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items'],",
+									"  properties: { items: { type: 'array', minItems: 1, maxItems: 5 } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/playlists",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"playlists"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "43ba0b6c-538a-5d08-a189-eed8b8f8de9a",
+					"name": "Playlist followers",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "e3ad37e0-5ac9-5234-ab2d-bf4289bf3454",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['user_id', 'username', 'display_name'],",
+									"        properties: {",
+									"          user_id: { type: 'integer' },",
+									"          username: { type: 'string' },",
+									"          display_name: { type: 'string' },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/followers?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"followers"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "3236ebea-3f26-5a69-a976-76f22831efed",
+					"name": "Open by share link",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "7c47ea38-e980-5c4f-a3ae-f951df8122a5",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    description: { type: ['string', 'null'] },",
+									"    visibility: { enum: ['public', 'unlisted', 'private'] },",
+									"    share_token: { type: 'string' },",
+									"    owner: {",
+									"      type: 'object',",
+									"      required: ['username', 'display_name'],",
+									"      properties: { username: { type: 'string' }, display_name: { type: 'string' } },",
+									"    },",
+									"    track_count: { type: 'integer' },",
+									"    follower_count: { type: 'integer' },",
+									"    version: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/shared/{{share_token}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"shared",
+								"{{share_token}}"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "48e49770-8bd5-5ba3-a855-f00cd2834b83",
+					"name": "Entries by share link",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "2a306ac7-b9d4-51d5-a24f-bb5d2a7ffd8a",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'version', 'items'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['position', 'added_at', 'track'],",
+									"        properties: {",
+									"          position: { type: 'integer' },",
+									"          added_at: { type: 'string' },",
+									"          track: {",
+									"            type: 'object',",
+									"            required: ['track_id', 'name', 'duration_ms', 'duration', 'artists', 'album'],",
+									"            properties: {",
+									"              track_id: { type: 'integer' },",
+									"              name: { type: 'string' },",
+									"              duration_ms: { type: 'integer' },",
+									"              duration: { type: 'string', pattern: '^(\\\\d+:)?\\\\d{1,2}:\\\\d{2}$' },",
+									"              artists: { type: 'array', items: { type: 'string' } },",
+									"              album: {",
+									"                type: 'object',",
+									"                required: ['album_id', 'title'],",
+									"                properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"              },",
+									"            },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/shared/{{share_token}}/tracks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"shared",
+								"{{share_token}}",
+								"tracks"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "6c7c0bf4-111b-53f2-a5ea-b5c578c859e7",
+					"name": "New share link",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "54c8e9a5-90f1-523f-ac34-f33870695d61",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['share_token'],",
+									"  properties: { share_token: { type: 'string', pattern: '^[0-9a-f-]{36}$' } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('share_token', pm.response.json().share_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/playlists/{{playlist_id}}/share-token",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"playlists",
+								"{{playlist_id}}",
+								"share-token"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "efb4173f-238e-5536-a252-f6398f845419",
+					"name": "Unfavorite a playlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "ff3a709e-c103-506b-af61-a022ae4c9c1e",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['playlist_id', 'is_favorite', 'visibility', 'follower_count', 'my_favorite_count'],",
+									"  properties: {",
+									"    playlist_id: { type: 'integer' },",
+									"    is_favorite: { type: 'boolean' },",
+									"    visibility: { type: 'string' },",
+									"    follower_count: { type: 'integer' },",
+									"    my_favorite_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('Without favorites it is private again', () => {",
+									"  pm.expect(pm.response.json().visibility).to.eql('private');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/playlists/{{playlist_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"playlists",
+								"{{playlist_id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "df64a2c0-6ddd-5fa9-a997-f5ea2532a368",
+			"name": "Follows",
+			"description": "Follow artists and users (the friend).",
+			"item": [
+				{
+					"id": "c70defd4-3a83-5ce0-adc6-f21ec0533822",
+					"name": "Follow an artist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "09616594-a0c5-5f31-a9b3-f0323a526aff",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/artists/{{artist_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"artists",
+								"{{artist_slug}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "879fc701-c02e-5bf8-a94f-e500cd93ac34",
+					"name": "Followed artists",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "907d6010-2055-5cb1-a97e-02ddd7aef38c",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['followed_at', 'artist'],",
+									"        properties: {",
+									"          followed_at: { type: 'string' },",
+									"          artist: {",
+									"            type: 'object',",
+									"            required: ['artist_id', 'name', 'slug', 'artist_type', 'country_code', 'follower_count'],",
+									"            properties: {",
+									"              artist_id: { type: 'integer' },",
+									"              name: { type: 'string' },",
+									"              slug: { type: 'string' },",
+									"              artist_type: { type: ['string', 'null'] },",
+									"              country_code: { type: ['string', 'null'] },",
+									"              follower_count: { type: 'integer' },",
+									"            },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/artists?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"artists"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "df171aad-188e-5cd2-ab3f-f65b4cea2e50",
+					"name": "Unfollow an artist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "d5b23fa0-c5d8-5f85-ae2d-bdc7ec7a9066",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/artists/{{artist_slug}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"artists",
+								"{{artist_slug}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "842410f9-9665-51d5-a8bd-7e1f1c0d352a",
+					"name": "Follow a user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "937584c2-3ecb-5793-a2a1-c163041fd342",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/users/{{friend_username}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"users",
+								"{{friend_username}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "9ea30364-0b0b-5041-a9e8-ad91a57a15d2",
+					"name": "Unfollow a user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "3a7a4896-48c3-5074-a32a-7aa0e65918bf",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/following/users/{{friend_username}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"following",
+								"users",
+								"{{friend_username}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "c0a954e7-b1a0-5dce-a699-8accbdfb5376",
+			"name": "Library",
+			"description": "Liked tracks and saved albums.",
+			"item": [
+				{
+					"id": "d5890abe-4aec-533f-aabe-29f68a0c0f96",
+					"name": "Like a track",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "e8b94a9b-b051-5887-a708-a287f3ef59c0",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/tracks/{{track_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"tracks",
+								"{{track_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "fc41ab21-0348-553b-a4a9-21d9442dabd9",
+					"name": "Liked or not",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c0c2d18b-77a6-5ba5-a2c6-4aa67656e681",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = { type: 'object', additionalProperties: { type: 'boolean' } };",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.test('The liked track answers true', () => {",
+									"  pm.expect(pm.response.json()[pm.collectionVariables.get('track_id')]).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/tracks/contains?ids={{track_id}},{{track_id_2}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"tracks",
+								"contains"
+							],
+							"query": [
+								{
+									"key": "ids",
+									"value": "{{track_id}},{{track_id_2}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "6ef02aa6-a738-5911-ad4b-63a4140dfba0",
+					"name": "Liked tracks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "f61e57de-c2ff-58b2-a3ee-f9711b6dd7d0",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['saved_at', 'track'],",
+									"        properties: {",
+									"          saved_at: { type: 'string' },",
+									"          track: {",
+									"            type: 'object',",
+									"            required: ['track_id', 'name', 'duration_ms', 'duration', 'artists', 'album'],",
+									"            properties: {",
+									"              track_id: { type: 'integer' },",
+									"              name: { type: 'string' },",
+									"              duration_ms: { type: 'integer' },",
+									"              duration: { type: 'string', pattern: '^(\\\\d+:)?\\\\d{1,2}:\\\\d{2}$' },",
+									"              artists: { type: 'array', items: { type: 'string' } },",
+									"              album: {",
+									"                type: 'object',",
+									"                required: ['album_id', 'title'],",
+									"                properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"              },",
+									"            },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/tracks?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"tracks"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "6ef16dab-2b1f-5faf-ae30-5cde247d13a9",
+					"name": "Unlike a track",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "27eb6af1-a85f-5463-a9a5-e7616926dda5",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/tracks/{{track_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"tracks",
+								"{{track_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "8d837158-d7ce-5114-a577-8da81e44cfe0",
+					"name": "Save an album",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "6fe13f85-770b-593d-add8-5aafdf9a48fa",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/albums/{{album_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"albums",
+								"{{album_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "957d6848-0d96-5dbf-a2bb-c2415976e899",
+					"name": "Saved albums",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "8582ea4c-2643-5881-a2b1-69d9bac7309c",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items', 'limit', 'offset', 'total'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['saved_at', 'album'],",
+									"        properties: {",
+									"          saved_at: { type: 'string' },",
+									"          album: {",
+									"            type: 'object',",
+									"            required: ['album_id', 'title', 'slug', 'release_date', 'album_type', 'genres', 'track_count'],",
+									"            properties: {",
+									"              album_id: { type: 'integer' },",
+									"              title: { type: 'string' },",
+									"              slug: { type: 'string' },",
+									"              release_date: { type: ['string', 'null'] },",
+									"              album_type: { type: ['string', 'null'] },",
+									"              genres: { type: 'array', items: { type: 'string' } },",
+									"              track_count: { type: 'integer' },",
+									"            },",
+									"          },",
+									"        },",
+									"      },",
+									"    },",
+									"    limit: { type: 'integer' },",
+									"    offset: { type: 'integer' },",
+									"    total: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/albums?limit=20",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"albums"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "93f1337f-f074-5316-af1e-417d63dff5ac",
+					"name": "Remove a saved album",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "86c9c420-4d24-506e-a7e3-0ca352271e4a",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me/albums/{{album_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"albums",
+								"{{album_id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"id": "45e6f0b1-005a-5033-a028-9240e413e3eb",
+			"name": "Admin",
+			"description": "Catalog writes (role curator or admin) and user administration (role admin), as the seed's super user. **Opt-in**: skipped unless run_admin is true and admin_username / admin_password are set in the environment. The catalog rows they create can't be deleted through the API: they stay in the dev database until it is reset (make stack-reset).",
+			"item": [
+				{
+					"id": "b3bab62e-b73d-5170-a3a5-134963d185df",
+					"name": "Log in as admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a08e2f09-e3c3-5cc8-a8cf-ae2d4dffcd38",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['access_token', 'token_type', 'expires_in', 'refresh_token'],",
+									"  properties: {",
+									"    access_token: { type: 'string' },",
+									"    token_type: { const: 'Bearer' },",
+									"    expires_in: { type: 'integer' },",
+									"    refresh_token: { type: 'string' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('admin_token', pm.response.json().access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "6d4ae571-2f96-51f3-a023-739b31ff14cb",
+					"name": "Create an artist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "6727c171-056a-569b-aff2-083646d2af15",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['artist_id', 'name', 'slug', 'artist_type', 'country_code', 'follower_count'],",
+									"  properties: {",
+									"    artist_id: { type: 'integer' },",
+									"    name: { type: 'string' },",
+									"    slug: { type: 'string' },",
+									"    artist_type: { type: ['string', 'null'] },",
+									"    country_code: { type: ['string', 'null'] },",
+									"    follower_count: { type: 'integer' },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('artist_id', pm.response.json().artist_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/artists",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"artists"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman Artist {{run}}\",\n  \"artist_type\": \"group\",\n  \"country_code\": \"MX\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "72a82e11-ff56-50f1-a44d-8e952aee0ce0",
+					"name": "Edit an artist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "aa57f5a2-de25-5bdd-a32f-cf3e6dbc4bc4",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['artist_id', 'name', 'slug'],",
+									"  properties: { artist_id: { type: 'integer' }, name: { type: 'string' }, slug: { type: 'string' } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/artists/{{artist_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"artists",
+								"{{artist_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Postman Artist {{run}} (renamed)\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "370e8788-63a6-5066-a0a2-ed2943b5c016",
+					"name": "Create an album",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c2405c92-5574-5009-abf9-ab3d947ecf81",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['album_id', 'title'],",
+									"  properties: { album_id: { type: 'integer' }, title: { type: 'string' } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});",
+									"",
+									"pm.collectionVariables.set('admin_album_id', pm.response.json().album_id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/albums",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"albums"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Postman Album {{run}}\",\n  \"artist_id\": {{artist_id}},\n  \"album_type\": \"studio\",\n  \"release_date\": \"2003-11-17\",\n  \"artists\": [\n    {\n      \"artist_id\": {{artist_id}},\n      \"role\": \"main\"\n    }\n  ],\n  \"genres\": [\n    {\n      \"genre_id\": {{genre_id}},\n      \"is_primary\": true\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "5e2dedb2-5088-5f4a-a7d8-cde284cb1b80",
+					"name": "Add tracks to an album",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "e013d5ae-14ba-5c6f-a3da-84ac028e638c",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['items'],",
+									"  properties: {",
+									"    items: {",
+									"      type: 'array',",
+									"      minItems: 1,",
+									"      items: {",
+									"        type: 'object',",
+									"        required: ['track_id', 'name'],",
+									"        properties: { track_id: { type: 'integer' }, name: { type: 'string' } },",
+									"      },",
+									"    },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/albums/{{admin_album_id}}/tracks",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"albums",
+								"{{admin_album_id}}",
+								"tracks"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tracks\": [\n    {\n      \"name\": \"Postman Track {{run}}\",\n      \"track_number\": 1,\n      \"milliseconds\": 180000\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "3459938a-7fcb-56d1-a147-1394d55f4870",
+					"name": "Replace an album's genres",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "f48e0f09-7093-534e-a288-8debc40a796e",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = { type: 'object' };",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/albums/{{admin_album_id}}/genres",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"albums",
+								"{{admin_album_id}}",
+								"genres"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"genres\": [\n    {\n      \"genre_id\": {{genre_id}},\n      \"is_primary\": true\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "ec943714-2a03-52cc-a7e6-d60fcf565e2f",
+					"name": "Add song credits",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"id": "dbf051ae-269c-55a2-ad5f-8a173a6775ff",
+								"type": "text/javascript",
+								"exec": [
+									"// Picks a random seed song: a credit is unique per song, person and role, so a fixed song would fail on the next run.",
+									"const get = (path) =>",
+									"  new Promise((resolve, reject) => {",
+									"    pm.sendRequest(pm.variables.replaceIn(`{{base_url}}${path}`), (err, res) => (err ? reject(err) : resolve(res.json())));",
+									"  });",
+									"",
+									"(async () => {",
+									"  for (const track of (await get('/tracks/random?limit=20')).items) {",
+									"    const { song } = await get(`/tracks/${track.track_id}`);",
+									"    if (song) {",
+									"      pm.collectionVariables.set('admin_song_id', song.song_id);",
+									"      return;",
+									"    }",
+									"  }",
+									"})();"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"id": "7ed684b4-3d12-5bf7-a2a0-914f906f5bbd",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 201', () => {",
+									"  pm.response.to.have.status(201);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['song_id', 'credits'],",
+									"  properties: { song_id: { type: 'integer' }, credits: { type: 'array' } },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/songs/{{admin_song_id}}/credits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"songs",
+								"{{admin_song_id}}",
+								"credits"
+							]
+						},
+						"description": "Adds a producer credit to a random seed song (a new track has no song of its own). It changes seed data until the database is reset.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"credits\": [\n    {\n      \"person_id\": {{person_id}},\n      \"role\": \"producer\"\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "7bde8f83-ac98-59c6-abdf-3ea392f301e9",
+					"name": "Change a user's role",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "c66d6b96-0c07-5942-a1d5-2fc44d3ad98f",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 200', () => {",
+									"  pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const schema = {",
+									"  type: 'object',",
+									"  required: ['user_id', 'username', 'role'],",
+									"  properties: {",
+									"    user_id: { type: 'integer' },",
+									"    username: { type: 'string' },",
+									"    role: { enum: ['listener', 'curator', 'admin'] },",
+									"  },",
+									"};",
+									"",
+									"pm.test('Response matches the schema', () => {",
+									"  pm.response.to.have.jsonSchema(schema);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/users/{{friend_username}}/role",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"users",
+								"{{friend_username}}",
+								"role"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"role\": \"curator\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "56f31203-298f-528a-a5d8-195492fc1fdb",
+					"name": "Set a user's password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "5afd8b34-4dd1-5cec-a5f6-8fb13eb0bfab",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/admin/users/{{friend_username}}/password",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"admin",
+								"users",
+								"{{friend_username}}",
+								"password"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"password\": \"Reset-pass-{{run}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			],
+			"auth": {
+				"type": "bearer",
+				"bearer": [
+					{
+						"key": "token",
+						"value": "{{admin_token}}",
+						"type": "string"
+					}
+				]
+			},
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"id": "ed272120-e88f-5209-af3f-9a8f98a9a60a",
+						"type": "text/javascript",
+						"exec": [
+							"// Opt-in: these requests change the dev catalog, so they only run when asked to.",
+							"const asked = String(pm.variables.get('run_admin')).toLowerCase() === 'true';",
+							"if (!asked || !pm.variables.get('admin_username') || !pm.variables.get('admin_password')) {",
+							"  console.log(`Skipped \"${pm.info.requestName}\": set run_admin=true and the admin credentials to run the Admin folder.`);",
+							"  pm.execution.skipRequest();",
+							"}"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "cc89c441-60e7-5fa9-a2b6-9940385af78b",
+			"name": "Wrap up",
+			"description": "Log out, change the password, and delete both users: their playlists, follows and library go with them. Run it last (the Runner does).",
+			"item": [
+				{
+					"id": "09d334c5-860d-5089-a9e7-037b0a09eb51",
+					"name": "Log out",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "42d1dd50-bb5d-5935-aeac-1f28c8548c1d",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "3cbfecb3-917d-5793-a99b-f2cfea33b6c5",
+					"name": "Change my password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "3fd6a789-71cb-5d44-a789-94ccd91dc23d",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});",
+									"",
+									"pm.collectionVariables.set('password', `New-${pm.collectionVariables.get('password')}`);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/me/password",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me",
+								"password"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{password}}\",\n  \"new_password\": \"New-{{password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "f52f1e4a-ecb3-5ecd-adb4-ee9f42a342ce",
+					"name": "Delete the friend",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "3c2248ba-3a71-5c8a-a630-95a89cfc60ca",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						},
+						"description": "DELETE /me as the friend.",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{friend_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"id": "44dbbc87-be7a-5c09-aebc-000f998a67f7",
+					"name": "Delete my account",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"id": "a2c04138-3c32-503f-a7b6-7b4a24e49228",
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status code is 204', () => {",
+									"  pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						},
+						"description": "DELETE /me: cascades to your playlists, collaborations, library and follows."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

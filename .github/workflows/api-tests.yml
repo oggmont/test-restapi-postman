@@ -1,31 +1,19 @@
-# Runlist API tests (Postman / Newman) against an ephemeral dev stack: PostgreSQL
+# The Runlist API Postman collection (Newman) against an ephemeral dev stack: PostgreSQL
 # (db-postgresql-runlist) and the API (restapi-spring-runlist) run in Docker inside this runner, and
-# the tests call http://localhost:8081. prod (GCP) is never reached: BASE_URL is fixed to the
-# runner, and the suite refuses any other host.
+# the collection calls http://localhost:8081. prod (GCP) is never reached: BASE_URL is fixed to the
+# runner, and run.js and the collection refuse any other host.
 #
 # Manual only: Actions → "API tests" → Run workflow (or: gh workflow run api-tests.yml).
-# Locally: `make pipeline` runs the same steps; `make act` runs this file with nektos/act.
+# Locally: `make stack-up && make test` runs the same collection; `make act` runs this file with nektos/act.
 name: API tests
 
 on:
   workflow_dispatch:
     inputs:
-      include:
-        description: "Tag pattern, e.g. p1 · p1ORp2 · playlists · playlistsANDhappy (empty: everything)"
-        required: false
-        default: ""
       admin:
-        description: "Also run the admin cases (they leave catalog rows in this throwaway stack)"
+        description: "Also run the Admin folder (it changes the catalog of this throwaway stack)"
         type: boolean
         default: false
-      fail_on_known_issues:
-        description: "Also fail on the known API differences of docs/FINDINGS.md"
-        type: boolean
-        default: false
-      parallel:
-        description: "Parallel Newman runs"
-        required: false
-        default: "4"
       api_ref:
         description: "restapi-spring-runlist branch, tag or SHA"
         required: false
@@ -76,13 +64,6 @@ jobs:
           repository: oggmont/restapi-spring-runlist
           ref: ${{ inputs.api_ref }}
           path: stack/restapi-spring-runlist
-
-      - name: Check out the test design (for the coverage check)
-        if: ${{ !env.ACT }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: oggmont/design-system-runlist
-          path: stack/design-system-runlist
 
       # Throwaway settings for a stack that lives as long as this job: nothing here is a real
       # secret, and none of it is prod's. The admin password is masked in the logs anyway.
@@ -144,43 +125,18 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install the dependencies (package-lock.json)
+      - name: Install Newman (package-lock.json)
         run: npm ci --no-audit --no-fund
-
-      - name: Static checks (ESLint, collections up to date, design coverage)
-        run: |
-          npx eslint .
-          node scripts/build.js --check
-          design="$STACK_DIR/design-system-runlist/API-Test-Design.md"
-          if [ -f "$design" ]; then node scripts/coverage.js "$design" > /dev/null && echo "Every design case has a Postman case."
-          else echo "Design not checked out (act): coverage check skipped; see docs/COVERAGE.md"; fi
-
-      - name: Framework self-tests (no API)
-        run: node --test selftest/
 
       - name: Check the dev stack answers
         run: scripts/dev-stack.sh wait
 
-      # The runner writes the summary to the run page ($GITHUB_STEP_SUMMARY) and exits 1 on a
-      # failure; the reports are built and uploaded first, the last step applies the gate.
-      - name: Run the API tests (Newman)
-        id: tests
+      # run.js writes reports/report.html, reports/junit.xml and a summary on the run page, and exits 1
+      # on a failed assertion.
+      - name: Run the collection (Newman)
         env:
-          INCLUDE: ${{ inputs.include }}
-          PARALLEL: ${{ inputs.parallel }}
-          ADMIN: ${{ inputs.admin }}
-          KNOWN_ISSUES: ${{ inputs.fail_on_known_issues && 'fail' || 'xfail' }}
-        run: |
-          args=(--parallel "${PARALLEL:-4}")
-          if [ "$ADMIN" = "true" ]; then args+=(--admin); fi
-          if [ -n "$INCLUDE" ]; then args+=(--include "$INCLUDE"); fi
-          set +e
-          node scripts/run.js "${args[@]}"
-          echo "status=$?" >> "$GITHUB_OUTPUT"
-
-      - name: Build the Allure report
-        if: ${{ !cancelled() }}
-        run: npx --yes allure@3 generate reports/allure-results
+          RUN_ADMIN: ${{ inputs.admin }}
+        run: node run.js
 
       - name: Upload the reports
         # act's artifact server doesn't speak upload-artifact v7; under act the reports are in reports/ already
@@ -188,27 +144,13 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
-          path: |
-            reports/allure-report
-            reports/html
-            reports/junit
-            reports/results.json
-            reports/summary.md
+          path: reports
           retention-days: 14
           if-no-files-found: warn
 
       - name: API logs on failure
-        if: ${{ steps.tests.outputs.status != '0' && !env.ACT }}
+        if: ${{ failure() && !env.ACT }}
         run: docker logs --tail 300 music-api
-
-      # Failures (and a known difference that passes again) fail the job.
-      - name: Quality gate
-        if: ${{ !cancelled() }}
-        env:
-          STATUS: ${{ steps.tests.outputs.status }}
-        run: |
-          echo "API tests exit code: ${STATUS:-none} (reports/summary.md)"
-          test "${STATUS:-1}" = "0"
 
       - name: Stop the dev stack
         if: ${{ always() && !env.ACT }}

@@ -1,145 +1,152 @@
 # test-restapi-postman
 
-Automated tests of the **Runlist REST API** ([restapi-spring-runlist](https://github.com/oggmont/restapi-spring-runlist)) in **Postman**, run with **Newman**, built from the test design in [design-system-runlist/API-Test-Design.md](https://github.com/oggmont/design-system-runlist/blob/main/API-Test-Design.md).
+A **Postman collection** for every endpoint of the **Runlist REST API** ([restapi-spring-runlist](https://github.com/oggmont/restapi-spring-runlist)). It's to edit and use in Postman, and it also runs headless with Newman, locally and in GitHub Actions.
 
-- **All 74 endpoints and the cross-cutting rules**: 536 design cases, 533 automated, 3 skipped on purpose (unreachable with today's seed, each one visible in the report). One Postman request per case, named by its design ID (`T-PL-01-H1`).
-- **Two collections**: the **test suite** (`collection/runlist-api-tests…`) and a plain **explore** collection (`collection/runlist-api-explore…`) with every endpoint once, no tests, for trying the API by hand.
-- **Every response is validated**: JSON Schema for each response shape (the same schema files as the sibling suites), plus the contract rules on every single response (error envelope, JSON content type, no secret fields, timestamp, duration and ETag formats).
-- **Dev only.** Three locks refuse anything but `localhost`: the runner, every script in the collection, and the HTTP helper itself. It never touches prod.
-- **Leaves nothing behind.** Each case deletes what it created, including what the API created by mistake; each run deletes every user it signed up.
-- **Known API differences are tracked, not hidden**: tagged with their finding ([docs/FINDINGS.md](docs/FINDINGS.md)), reported as *known*, and turned red the day the API is fixed.
-- **A manual GitHub Actions pipeline** with its own throwaway stack, and the same pipeline **locally** (`make pipeline`, or the workflow file itself with `act`). Allure 3, htmlextra and JUnit reports, and a summary on the run page.
+- **All 74 endpoints**, one request each (78 requests: a few run twice, as you and as a friend), grouped in folders by resource.
+- **Happy paths only**: every request expects success. Each one checks its status code, its response against a **JSON Schema declared in the request's own Tests**, and a few key values. No extra schema files, no generated code.
+- **Runs top to bottom on its own**: it signs up two users, saves the IDs the next requests need in collection variables, and deletes everything it created at the end.
+- **Dev only**: the collection's pre-request script and the headless runner refuse any `base_url` that isn't `localhost`.
 
-## Stack
+The full design-driven test suite (536 cases, negatives included) lives in the sibling repos: [test-restapi-python](https://github.com/oggmont/test-restapi-python), [-java](https://github.com/oggmont/test-restapi-java), [-robot](https://github.com/oggmont/test-restapi-robot).
 
-Postman collection format v2.1 · [Newman](https://github.com/postmanlabs/newman) 6 · [Postman Collection SDK](https://github.com/postmanlabs/postman-collection) · Node.js 22+ (`node:test`, no framework) · [newman-reporter-htmlextra](https://github.com/DannyDainton/newman-reporter-htmlextra) · Allure 3 · ESLint · GitHub Actions · act
+## Requirements
+
+1. [Postman app](https://www.postman.com/downloads/) (or only Node.js for headless runs)
+2. [Node.js](https://nodejs.org/) 22+
+3. The dev stack running: `make stack-up` (needs Docker and the clones `../db-postgresql-runlist`, `../restapi-spring-runlist`)
 
 ## Use it in the Postman app
 
-1. Import `collection/runlist-api-tests.postman_collection.json` (the tests) and/or `collection/runlist-api-explore.postman_collection.json` (every endpoint, to experiment).
-2. Import `environment/runlist-dev.postman_environment.json` and select it. For the admin cases, fill `admin_password` locally (it's a secret variable; never export it with a value).
-3. Start the dev stack (`make stack-up`, or `make up` in the API and database repos).
-4. **Tests**: run any request, folder or the whole collection with the Runner. The first case creates the run's users and playlists if there are none; run **zz Teardown** when you're done.
-   **Explore**: run the folder **00 Start here** once (signs you up, logs you in, looks up IDs), then send anything.
+1. *File › Import* `collection/runlist-api.postman_collection.json` and `environment/runlist-dev.postman_environment.json`.
+2. Select the environment **runlist-dev**.
+3. Run the whole collection with the *Runner*, or send requests one by one **starting with the Auth folder**. Its requests sign up your test users and save `{{access_token}}`; later requests save the IDs the next ones use.
+4. Run **Wrap up** at the end: it deletes the two test users and everything they own.
 
-Details: [docs/POSTMAN-APP.md](docs/POSTMAN-APP.md).
+**Admin folder** (opt-in): set `run_admin` to `true` and `admin_password` (from `restapi-spring-runlist/.env`) in the environment's *current value*. Otherwise its requests are skipped. They create catalog rows the API can't delete; `make stack-reset` removes them.
 
 ## Run it headless
 
-Needs Node.js 22+, Docker, and the two sibling repos (`../db-postgresql-runlist`, `../restapi-spring-runlist`).
-
 ```bash
-make install      # node_modules from package-lock.json
-make env          # .env: BASE_URL + admin credentials copied from the API's .env
-make stack-up     # dev stack in Docker (reused if it's already running)
-make test         # all but the opt-in admin cases, 4 Newman runs in parallel
-make serve        # Allure report; htmlextra: reports/html/*.html
+npm ci          # Newman + the HTML reporter
+make env        # optional: .env with the admin credentials (for the Admin folder)
+npm test        # = node run.js · make test · ./test.sh
 ```
-
-No make? `./test.sh` installs and runs everything but admin (as in qa_academy), and `npm test` / `npm run smoke` work too. `make help` lists every command; [docs/RUNNING.md](docs/RUNNING.md) covers selection, settings, CI and troubleshooting.
 
 | Command | Runs |
 |---|---|
-| `make smoke` | p1: the happy path of every endpoint |
-| `make regression` | p1 + p2 |
-| `make test` | everything except `admin` |
-| `make green` | everything except `admin` and the known API differences |
-| `make full` | everything, `admin` included |
-| `make area AREA=playlists` | one area |
-| `make one CASE=T-PL-01-H1` | one case (or `CASE=T-PL-01` for an endpoint) |
-| `make newman` | the committed collection with plain `newman run`, as the Postman app runs it |
-| `make pipeline` | the CI pipeline on this machine: checks, self-tests, stack, tests, reports, quality gate |
-| `make act` | the GitHub workflow itself, locally, with act |
+| `npm test` / `make test` | everything but the Admin folder |
+| `npm run test:admin` / `make admin` | everything, Admin included |
+| `npm run newman` | plain `newman run` with the environment file, exactly as the app's Runner |
+| `make report` | opens the last HTML report |
+| `make sweep` | deletes users left behind by an interrupted run (`t<6 hex>.me` / `.friend`) |
 
-## A case
+`run.js` reads `BASE_URL`, `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD` and `RUN_ADMIN` from the environment or `.env`, refuses non-local hosts, and runs Newman with three reporters:
+- the console;
+- **htmlextra** (`reports/report.html`, every request with its tests, request and response);
+- **JUnit** (`reports/junit.xml`).
 
-```js
-tc('H1', 'Append', {
-  as: 'owner',
-  given: async (g) => {
-    const pl = await g.sharedPlaylist();       // owner's, editor + viewer; deleted after the case
-    g.set('pl', pl.id);                        // → {{pl}} in the request, t.v.pl in `then`
-    g.set('etag', await g.etag(pl.id));        // the current version (opaque, never computed)
-  },
-  path: '/playlists/{{pl}}/tracks',
-  headers: { 'If-Match': '{{etag}}' },
-  json: { track_ids: [n('t4')] },              // {{t4}}: a catalog track resolved by slug
-  then: async (t) => {
-    t.answers(201).schema('tracks-added').etagDiffers(t.v.etag);
-    t.is('added[0].position', 4).is('added[0].added_by', t.name('owner'));
-    await t.holds(t.v.pl, [t.cat.t1, t.cat.t2, t.cat.t3, t.cat.t4]);
-  },
-}),
-```
-
-The build turns it into a Postman request `POST {{base_url}}/playlists/{{pl}}/tracks` with that body and header. `given` becomes its pre-request script and `then` its test script. The case gets the tags `happy`, `p1`, `tracks` and `T-PLT-03` from its ID and folder. The contract of the answer is checked without asking. [docs/WRITING-TESTS.md](docs/WRITING-TESTS.md) lists everything `g` and `t` offer.
-
-## How it's built
-
-**The collection is code.** Hand-editing 540 requests in JSON doesn't scale or review well. The cases are JavaScript in `src/cases/`, and `npm run build` turns them into the importable collections with the Postman Collection SDK. The JSON in `collection/` is committed (it's what you import) and CI fails if it's out of date.
-
-- A **runtime library** (`src/runtime/`) runs inside Postman: settings and the dev-only guard, an HTTP client around `pm.sendRequest` that checks every answer against the **contract** and the **JSON Schemas**, **domain objects** (users that log in again before their token expires, the catalog resolved by slug, the run's shared data), a **test scope** with an undo stack that deletes everything after each case, and the **case** object that collects assertions and handles known API differences.
-- A **builder** (`src/builder/`) with the DSL, the §7 tag rules, the §8 inventory and deterministic IDs.
-- A **runner** (`scripts/run.js`) around Newman: selects cases by tags, spreads areas over parallel Newman runs (each with its own run data), runs `serial` cases alone, and writes Allure, htmlextra, JUnit and a Markdown summary with a quality gate.
-
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains each part and why.
+Exit code `1` when an assertion failed.
 
 ## Pipeline
 
-**GitHub Actions**, manual only: *Actions → API tests → Run workflow*, or `gh workflow run api-tests.yml -f include=p1`. It checks out the database and the API at the refs you choose and starts them in Docker inside the runner with throwaway secrets. It runs ESLint, the collection-up-to-date check, the coverage check and the self-tests, then the cases against `localhost`. It publishes the reports as an artifact and a summary on the run page. Failures fail the run; the known API differences don't (unless `fail_on_known_issues`). Details: [RUNNING.md › The pipeline in GitHub Actions](docs/RUNNING.md#the-pipeline-in-github-actions).
+**GitHub Actions**, manual: *Actions › API tests › Run workflow* (or `gh workflow run api-tests.yml -f admin=true`). The job:
+1. Checks out the database and the API at the refs you choose.
+2. Starts them in Docker inside the runner, with throwaway secrets.
+3. Runs `node run.js` against `localhost`.
+4. Uploads `reports/` as an artifact and writes a summary on the run page.
 
-**Locally**: `make pipeline` runs the same steps against your dev stack; `make act` runs the workflow file in a container. See [RUNNING.md › The pipeline on your machine](docs/RUNNING.md#the-pipeline-on-your-machine).
+**Locally**: `make stack-up && make test` runs the same collection. `make act` runs the workflow file itself in a container with [act](https://github.com/nektos/act); it reaches your local stack at `host.docker.internal`.
 
-## What the tests found
+## How the collection is organized
 
-There are ten places where the API differs from its design, from a misnamed field to wrong-type paging parameters answering `422` instead of `400`. They're the same ten the Python, Java and Robot suites found. Each is described in [docs/FINDINGS.md](docs/FINDINGS.md) with the request, the answer and a proposed fix, along with what the API answered to the design's open questions.
+| Folder | Requests |
+|---|---|
+| Auth | sign up (you and a friend), log in (both), refresh |
+| Reference | allowed values (`{{reference_name}}`) |
+| Catalog | artists, discography, members, albums, tracks, search, random, songs, recordings, people, genres, labels |
+| Search | search everything |
+| Account | my profile, edit it, my playlists, my feed |
+| Users | a user's profile, public playlists, favorites, followers, following |
+| Playlists | create, get, edit, random, copy, delete (the copy) |
+| Playlist tracks | add, list, move, remove one, remove a track everywhere |
+| Collaborators | add the friend, list, remove |
+| Favorites & sharing | favorite (makes it public), my favorites, followers, open and list by share link, new link, unfavorite |
+| Follows | follow / unfollow an artist and the friend, followed artists |
+| Library | like, contains, liked tracks, unlike; save, saved albums, remove |
+| Admin (opt-in) | log in as admin, create and edit an artist, create an album, add tracks, set genres, add a song credit, change the friend's role and password |
+| Wrap up | log out, change my password, delete the friend, delete me |
+
+**Collection level**:
+- *Authorization*: Bearer `{{access_token}}`. Requests inherit it; public ones say *No Auth*, the Admin folder uses `{{admin_token}}`.
+- *Pre-request script*: the dev-only guard.
+- *Tests*: the checks every response shares (response time, JSON, no password field).
+- *Variables*: what the requests save and reuse. `artist_slug`, `album_slug` and `reference_name` are yours to change.
+
+**A request's Tests** (*Playlists › Create a playlist*):
+
+```js
+pm.test('Status code is 201', () => {
+  pm.response.to.have.status(201);
+});
+
+const schema = {
+  type: 'object',
+  required: ['playlist_id', 'name', 'visibility', 'owner', 'track_count', 'follower_count', 'version'],
+  properties: {
+    playlist_id: { type: 'integer' },
+    visibility: { enum: ['public', 'unlisted', 'private'] },
+    // …
+  },
+};
+
+pm.test('Response matches the schema', () => {
+  pm.response.to.have.jsonSchema(schema);
+});
+
+const playlist = pm.response.json();
+pm.test('A new playlist is private, with its tracks', () => {
+  pm.expect(playlist.visibility).to.eql('private');
+  pm.expect(playlist.track_count).to.eql(2);
+});
+pm.collectionVariables.set('playlist_id', playlist.playlist_id);
+pm.collectionVariables.set('playlist_etag', pm.response.headers.get('ETag'));
+```
+
+## Editing the collection
+
+The JSON in `collection/` is the source. Edit in Postman, then export it back over the file:
+*collection › … › Export › Collection v2.1* → `collection/runlist-api.postman_collection.json`.
+
+Conventions:
+
+- **One request per endpoint**, named for what it does ("Create a playlist"), in its resource's folder. Folder order is run order: a request may only use variables saved by requests above it.
+- **Tests, in this order**: status code → `const schema = {…}` + `pm.response.to.have.jsonSchema(schema)` → a few `pm.test`s on key values → `pm.collectionVariables.set(...)` for what later requests need.
+- **Schemas are draft-07** (what Postman's validator understands): `required` for the fields that matter, `type` with `['string', 'null']` for nullable ones. No `$ref` to files.
+- **No hard-coded IDs**: look them up (Catalog saves `{{album_id}}`, `{{track_id}}`…) and use variables.
+- **Playlist writes** send `If-Match: {{playlist_etag}}`; every answer about the playlist saves the new `ETag`.
+- **Clean up** what you create: Wrap up deletes the users (cascading to their playlists, follows and library); a request that creates something else deletes it in a later request (*Copy* → *Delete a playlist*).
+- **Secrets**: never export the environment with `admin_password` filled in (keep it in *current value*).
 
 ## Layout
 
 ```
 .
-├── collection/                   the Postman collections (generated by npm run build; import these)
-│   ├── runlist-api-tests.postman_collection.json      one request per design case
-│   └── runlist-api-explore.postman_collection.json    every endpoint once, no tests
-├── environment/runlist-dev.postman_environment.json   base_url, admin credentials (empty), known_issues
-├── src/
-│   ├── cases/<area>/             the cases: one file per endpoint or small group (auth … admin, cross)
-│   ├── runtime/                  runs inside Postman: core + guard, http + contract, schemas, model, scope, case, run
-│   ├── builder/                  DSL, tags, inventory (§8), collection builder, loader
-│   ├── explore/                  the explore collection
-│   ├── reporting/                Newman event collector, Allure writer, summary + gate
-│   ├── schemas/                  JSON Schemas (draft 2020-12), shared with the sibling suites
-│   └── settings.js               .env + the dev-only lock for the Node side
-├── scripts/
-│   ├── build.js                  src/ → collection/ (--check for CI)
-│   ├── run.js                    the runner: tags, parallel Newman runs, reports, gate
-│   ├── coverage.js               design case IDs → cases (docs/COVERAGE.md)
-│   ├── dev-stack.sh              start / check / stop / reset the dev stack, sweep leftovers
-│   └── pipeline.sh               the pipeline's steps, locally
-├── selftest/                     the framework's own tests (node --test; the runtime runs in the real sandbox)
+├── collection/runlist-api.postman_collection.json   the collection (edit in Postman, export here)
+├── environment/runlist-dev.postman_environment.json base_url, admin credentials (empty), run_admin
+├── run.js                       headless run with Newman: guard, .env, reporters, exit code
+├── test.sh                      npm ci + run.js (as in qa_academy)
+├── package.json                 newman, newman-reporter-htmlextra; npm test
+├── Makefile                     test, admin, report, dev stack, act
+├── scripts/dev-stack.sh         start / check / stop / reset the dev stack, sweep leftovers
 ├── .github/workflows/api-tests.yml   the manual pipeline
-├── Makefile, package.json, test.sh   commands
-├── allurerc.mjs, eslint.config.js, .env.example, .actrc
-└── docs/
+└── .env.example, .actrc, .yamllint.yaml
 ```
-
-## Documentation
-
-| Document | For |
-|---|---|
-| [docs/POSTMAN-APP.md](docs/POSTMAN-APP.md) | Using both collections in the Postman app |
-| [docs/RUNNING.md](docs/RUNNING.md) | Running headless and in CI, selection, settings, reports, cleanup, troubleshooting |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it's built and why |
-| [docs/WRITING-TESTS.md](docs/WRITING-TESTS.md) | Adding or changing a case; the whole `g` / `t` vocabulary |
-| [docs/FINDINGS.md](docs/FINDINGS.md) | Where the API differs from the design; answers to its open questions |
-| [docs/COVERAGE.md](docs/COVERAGE.md) | Every design case and the case that covers it (generated) |
 
 ## Related repositories
 
 | Repo | Role |
 |---|---|
-| [design-system-runlist](https://github.com/oggmont/design-system-runlist) | API-Design.md (contract), API-Test-Design.md (the cases this suite implements) |
-| [restapi-spring-runlist](https://github.com/oggmont/restapi-spring-runlist) | The API under test |
+| [restapi-spring-runlist](https://github.com/oggmont/restapi-spring-runlist) | The API |
 | [db-postgresql-runlist](https://github.com/oggmont/db-postgresql-runlist) | Its PostgreSQL database and seed |
-| [test-restapi-python](https://github.com/oggmont/test-restapi-python) · [test-restapi-java](https://github.com/oggmont/test-restapi-java) · [test-restapi-robot](https://github.com/oggmont/test-restapi-robot) | The same design in pytest/Tavern, JUnit/REST Assured and Robot Framework |
+| [design-system-runlist](https://github.com/oggmont/design-system-runlist) | API-Design.md (the contract) |
 | [qa_academy](https://github.com/oggmont/qa_academy) | The simple collection / environment / Newman layout this repo follows |

@@ -1,29 +1,18 @@
 {
   "name": "test-restapi-postman",
   "private": true,
-  "description": "Runlist REST API tests in Postman: built from design-system-runlist/API-Test-Design.md, run with Newman (dev stack only).",
+  "description": "The Runlist REST API in Postman: every endpoint with a happy-path check, run headless with Newman (dev stack only).",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/build.js",
-    "check-build": "node scripts/build.js --check",
-    "test": "node scripts/run.js",
-    "smoke": "node scripts/run.js --include p1",
-    "full": "node scripts/run.js --admin",
-    "list": "node scripts/run.js --list",
-    "selftest": "node --test selftest/",
-    "coverage": "node scripts/coverage.js --write docs/COVERAGE.md",
-    "lint": "eslint .",
-    "report": "npx --yes allure@3 generate reports/allure-results"
+    "test": "node run.js",
+    "test:admin": "node run.js --admin",
+    "newman": "newman run collection/runlist-api.postman_collection.json -e environment/runlist-dev.postman_environment.json"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
-    "globals": "^17.15.0",
     "newman": "^6.2.3",
-    "newman-reporter-htmlextra": "^1.23.1",
-    "postman-collection": "^5.3.1"
+    "newman-reporter-htmlextra": "^1.23.1"
   }
 }

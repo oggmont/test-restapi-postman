@@ -1,0 +1,9 @@
+# yamllint for the workflow (make lint)
+extends: default
+rules:
+  document-start: disable          # workflows don't start with ---
+  line-length: {max: 140}
+  truthy: {check-keys: false}      # `on:` in the workflow
+  braces: {max-spaces-inside: 1}
+  comments: {min-spaces-from-content: 1}
+  comments-indentation: disable

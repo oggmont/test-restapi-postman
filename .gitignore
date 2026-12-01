@@ -1,0 +1,26 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Test output and reports (make clean)
+reports/
+newman/
+
+# Local settings and secrets (.env.example is the committed template)
+.env
+.env.*
+!.env.example
+.secrets
+
+# act (local GitHub Actions) artifacts
+.act-artifacts/
+
+# IDEs and OS files
+.idea/
+.vscode/
+.DS_Store
+
+# Claude Code project notes (as in the sibling repos: they stay local)
+CLAUDE.md
+Prompts.md
+CLAUDE.local.md

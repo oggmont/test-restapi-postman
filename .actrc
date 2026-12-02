@@ -1,2 +1,2 @@
-# act (local GitHub Actions): the runner image for ubuntu-latest. See docs/RUNNING.md.
+# act (local GitHub Actions): the runner image for ubuntu-latest. See README.md (Pipeline).
 -P ubuntu-latest=catthehacker/ubuntu:act-latest

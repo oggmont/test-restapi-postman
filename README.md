@@ -5,15 +5,15 @@ A **Postman collection** for every endpoint of the **Runlist REST API** ([restap
 - **All 74 endpoints**, one request each (78 requests: a few run twice, as you and as a friend), grouped in folders by resource.
 - **Happy paths only**: every request expects success. Each one checks its status code, its response against a **JSON Schema declared in the request's own Tests**, and a few key values. No extra schema files, no generated code.
 - **Runs top to bottom on its own**: it signs up two users, saves the IDs the next requests need in collection variables, and deletes everything it created at the end.
-- **Dev only**: the collection's pre-request script and the headless runner refuse any `base_url` that isn't `localhost`.
+- **Dev only**: the collection's pre-request script and the headless runner refuse any `base_url` whose host isn't `localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal` (the last one only so `act` can reach your machine).
 
-The full design-driven test suite (536 cases, negatives included) lives in the sibling repos: [test-restapi-python](https://github.com/oggmont/test-restapi-python), [-java](https://github.com/oggmont/test-restapi-java), [-javascript](https://github.com/oggmont/test-restapi-javascript), [-robot](https://github.com/oggmont/test-restapi-robot).
+The full design-driven test suite (536 cases, negatives included) lives in the sibling repos: [test-restapi-python](https://github.com/oggmont/test-restapi-python), [-java](https://github.com/oggmont/test-restapi-java), [-robot](https://github.com/oggmont/test-restapi-robot).
 
 ## Requirements
 
 1. [Postman app](https://www.postman.com/downloads/) (or only Node.js for headless runs)
 2. [Node.js](https://nodejs.org/) 22+
-3. The dev stack running: `make stack-up` (needs Docker and the clones `../db-postgresql-runlist`, `../restapi-spring-runlist`)
+3. The dev stack running: `make stack-up` (needs Docker and the clones `../db-postgresql-runlist`, `../restapi-spring-runlist`, the API with its `.env`)
 
 ## Use it in the Postman app
 

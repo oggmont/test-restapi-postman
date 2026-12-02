@@ -12,7 +12,7 @@
 #
 # Environment: DB_REPO, API_REPO (default: ../db-postgresql-runlist, ../restapi-spring-runlist),
 # BASE_URL (default http://localhost:8081/api/v1), API_BUILD=false to start a prebuilt image.
-# The suite refuses non-local hosts too (src/settings.js, src/runtime/00-core.js); this is another lock.
+# run.js and the collection's pre-request script refuse non-local hosts too; this is another lock.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -58,7 +58,7 @@ up() {
     log "Starting the database ($DB_REPO) ..."
     (cd "$DB_REPO" && docker compose up -d --wait postgres)
   fi
-  [[ -f "$API_REPO/.env" ]] || die "$API_REPO/.env is missing (make env there, or see docs/RUNNING.md)."
+  [[ -f "$API_REPO/.env" ]] || die "$API_REPO/.env is missing (create it from its .env.example)."
   log "Starting the API ($API_REPO) ..."
   if [[ "$API_BUILD" == true ]]; then
     (cd "$API_REPO" && docker compose up -d --build --wait)

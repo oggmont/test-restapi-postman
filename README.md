@@ -7,7 +7,7 @@ A **Postman collection** for every endpoint of the **Runlist REST API** ([restap
 - **Runs top to bottom on its own**: it signs up two users, saves the IDs the next requests need in collection variables, and deletes everything it created at the end.
 - **Dev only**: the collection's pre-request script and the headless runner refuse any `base_url` that isn't `localhost`.
 
-The full design-driven test suite (536 cases, negatives included) lives in the sibling repos: [test-restapi-python](https://github.com/oggmont/test-restapi-python), [-java](https://github.com/oggmont/test-restapi-java), [-robot](https://github.com/oggmont/test-restapi-robot).
+The full design-driven test suite (536 cases, negatives included) lives in the sibling repos: [test-restapi-python](https://github.com/oggmont/test-restapi-python), [-java](https://github.com/oggmont/test-restapi-java), [-javascript](https://github.com/oggmont/test-restapi-javascript), [-robot](https://github.com/oggmont/test-restapi-robot).
 
 ## Requirements
 
